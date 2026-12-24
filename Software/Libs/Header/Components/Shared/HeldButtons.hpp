@@ -15,6 +15,7 @@
 #include "WatchSettingsLocal.hpp"
 
 #include <cstdint>
+#include <cstring>
 #include <string_view>
 
 namespace HeldButtons
@@ -27,6 +28,7 @@ inline constexpr uint8_t kDown   = 1u << 2;     ///< L2 / SW3
 inline constexpr uint8_t kBack   = 1u << 3;     ///< R2 / SW4
 
 /// The combinations that can be bound.
+inline constexpr uint8_t kDownMask       = kDown;
 inline constexpr uint8_t kBackMask       = kBack;
 inline constexpr uint8_t kDownSelectMask = kDown | kSelect;
 inline constexpr uint8_t kUpSelectMask   = kUp | kSelect;
@@ -36,11 +38,13 @@ inline constexpr uint8_t kUpSelectMask   = kUp | kSelect;
  * @param   mask: the buttons down now, as a mask of the bits above.
  * @param   cfg: the configured bindings.
  * @retval  uappID to start; 0 when the combination is not bound, or is bound
- *          to nothing.
+ *          to nothing. For Down alone it can be kMusicControl, which is not an
+ *          app: the caller opens the media controls instead.
  */
 inline uint64_t appFor(uint8_t mask, const WatchSettingsLocal::HeldButtons &cfg)
 {
     switch (mask) {
+        case kDownMask:         return cfg.down;
         case kBackMask:         return cfg.back;
         case kDownSelectMask:   return cfg.downSelect;
         case kUpSelectMask:     return cfg.upSelect;
@@ -85,6 +89,35 @@ inline bool parseId(std::string_view text, uint64_t &out)
     return true;
 }
 
+/// The text that stands for the media controls in the settings file.
+inline constexpr std::string_view kMusicText = "music";
+
+/**
+ * @brief   Read what a settings-file entry binds a gesture to.
+ * @param   text: an app ID as parseId() reads it, or "music".
+ * @param   allowMusic: whether "music" is accepted; only the Down gesture
+ *          has media controls to open.
+ * @param   out: the binding; untouched when the text is not one.
+ * @retval  true if the text was a valid binding.
+ */
+inline bool parseBinding(std::string_view text, bool allowMusic, uint64_t &out)
+{
+    if (text == kMusicText) {
+        if (!allowMusic) {
+            return false;
+        }
+        out = WatchSettingsLocal::HeldButtons::kMusicControl;
+        return true;
+    }
+    uint64_t id = 0;
+    if (!parseId(text, id) || id == WatchSettingsLocal::HeldButtons::kMusicControl) {
+        // The reserved value is not an app ID, so it cannot be spelled as one.
+        return false;
+    }
+    out = id;
+    return true;
+}
+
 /**
  * @brief   Write an app ID as hex digits.
  * @param   id: the ID; 0 renders as an empty string, meaning "none".
@@ -106,6 +139,21 @@ inline void formatId(uint64_t id, char (&out)[kIdDigits + 1])
         id >>= 4;
     }
     out[kIdDigits] = '\0';
+}
+
+/**
+ * @brief   Write a binding for the settings file: "music", an ID, or empty.
+ * @param   binding: what a gesture is bound to.
+ * @param   out: at least kIdDigits + 1 characters.
+ */
+inline void formatBinding(uint64_t binding, char (&out)[kIdDigits + 1])
+{
+    if (binding == WatchSettingsLocal::HeldButtons::kMusicControl) {
+        std::memcpy(out, kMusicText.data(), kMusicText.size());
+        out[kMusicText.size()] = '\0';
+        return;
+    }
+    formatId(binding, out);
 }
 
 } // namespace HeldButtons

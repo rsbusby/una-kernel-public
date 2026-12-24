@@ -240,16 +240,22 @@ struct WatchSettingsLocal {
      * @brief Apps started by holding a button, or two together.
      * @note  Each is the uappID of an installed app, 0 for nothing. The
      *        defaults are the example Alarm and Timer apps; an ID that is no
-     *        longer installed does nothing when held.
+     *        longer installed does nothing when held. Down alone can also be
+     *        kMusicControl, the watch's own media-control screen.
      */
     struct HeldButtons {
+        /// Reserved value for `down`: open the media controls. Not an app ID.
+        static constexpr uint64_t kMusicControl = 1;
+
+        uint64_t down       = kMusicControl;            ///< Down (L2) held: media controls.
         uint64_t back       = 0xA19C2A7E4F8B6D31ULL;    ///< Back (R2) held: Alarm.
         uint64_t downSelect = 0xA1D74A3F0CFF98D3ULL;    ///< Down + Select held: Timer.
         uint64_t upSelect   = 0;                        ///< Up + Select held: nothing.
 
         bool operator==(const HeldButtons &other) const
         {
-            return (back == other.back &&
+            return (down == other.down &&
+                    back == other.back &&
                     downSelect == other.downSelect &&
                     upSelect == other.upSelect);
         }

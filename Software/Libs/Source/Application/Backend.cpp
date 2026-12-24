@@ -2529,17 +2529,17 @@ void Backend::onPress(Interface::IButtons::Id id)
     mMusicHoldTimer.stop();
     mHeldButtonsTimer.stop();
 
-    if (mask == HeldButtons::kDown) {
-        // Down alone: media controls.
-        mMusicHoldTimer.start(skMusicHoldMs);
-    } else {
-        // Back, Down+Select or Up+Select, as configured. A combination bound
-        // to nothing arms nothing.
-        const uint64_t appId = HeldButtons::appFor(mask, settings.heldButtons);
-        if (appId != 0) {
-            mHeldMask.store(mask);
-            mHeldButtonsTimer.start(skHeldButtonsMs);
+    // What the combination is bound to: nothing (0), the media controls (Down
+    // alone only), or an app. Down alone's timer is the long-standing one, and
+    // it is not told to start an app.
+    const uint64_t bound = HeldButtons::appFor(mask, settings.heldButtons);
+    if (bound == WatchSettingsLocal::HeldButtons::kMusicControl) {
+        if (mask == HeldButtons::kDownMask) {
+            mMusicHoldTimer.start(skMusicHoldMs);
         }
+    } else if (bound != 0) {
+        mHeldMask.store(mask);
+        mHeldButtonsTimer.start(skHeldButtonsMs);
     }
 
     if (!settings.alertMutedFlag) {
@@ -2616,7 +2616,7 @@ void Backend::heldButtonsTimCallback(void *arg)
 
     const uint64_t appId = HeldButtons::appFor(armed,
             Settings::LocalManager::GetInstance().getSettings().heldButtons);
-    if (appId == 0) {
+    if (appId == 0 || appId == WatchSettingsLocal::HeldButtons::kMusicControl) {
         return;
     }
 

@@ -33,6 +33,7 @@
  *     "gesture":true
  *   },
  *   "heldButtons":{
+ *     "down":"music",
  *     "back":"A19C2A7E4F8B6D31",
  *     "downSelect":"A1D74A3F0CFF98D3",
  *     "upSelect":""
@@ -195,18 +196,20 @@ bool LocalManager::parse(const char*         buff,
     // Version 5. Absent in older files, which leaves it off.
     r.get("developerMode", settings.developerMode);
 
-    // Version 8. The app IDs are hex strings, as watchFaceId is. A missing key
-    // keeps the default, an empty string switches that gesture off, and
-    // something that is not an ID is ignored rather than guessed at.
-    const struct { const char *key; uint64_t *dest; } heldKeys[] = {
-        { "heldButtons.back",       &settings.heldButtons.back },
-        { "heldButtons.downSelect", &settings.heldButtons.downSelect },
-        { "heldButtons.upSelect",   &settings.heldButtons.upSelect },
+    // Version 8. The app IDs are hex strings, as watchFaceId is; "down" can
+    // also be "music". A missing key keeps the default, an empty string
+    // switches that gesture off, and something that is not a binding is
+    // ignored rather than guessed at.
+    const struct { const char *key; uint64_t *dest; bool allowMusic; } heldKeys[] = {
+        { "heldButtons.down",       &settings.heldButtons.down,       true  },
+        { "heldButtons.back",       &settings.heldButtons.back,       false },
+        { "heldButtons.downSelect", &settings.heldButtons.downSelect, false },
+        { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   false },
     };
     for (const auto &k : heldKeys) {
         std::string_view text;
-        if (r.get(k.key, text) && !HeldButtons::parseId(text, *k.dest)) {
-            LOG_WARNING("%s is not an app id, ignored\n", k.key);
+        if (r.get(k.key, text) && !HeldButtons::parseBinding(text, k.allowMusic, *k.dest)) {
+            LOG_WARNING("%s is not a valid binding, ignored\n", k.key);
         }
     }
 
@@ -303,6 +306,8 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         SDK::JsonStreamWriter::KeyedMapScope m{w, "heldButtons"};
         char digits[HeldButtons::kIdDigits + 1];
 
+        HeldButtons::formatBinding(settings.heldButtons.down, digits);
+        w.add("down", digits);
         HeldButtons::formatId(settings.heldButtons.back, digits);
         w.add("back", digits);
         HeldButtons::formatId(settings.heldButtons.downSelect, digits);

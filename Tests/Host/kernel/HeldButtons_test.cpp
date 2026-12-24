@@ -20,6 +20,8 @@ TEST(HeldButtonsAppFor, DefaultsMatchTheShippedBindings)
 {
     const WatchSettingsLocal::HeldButtons cfg {};
 
+    // Down alone keeps its long-standing job: the media controls.
+    EXPECT_EQ(appFor(kDown, cfg), WatchSettingsLocal::HeldButtons::kMusicControl);
     EXPECT_EQ(appFor(kBack, cfg), 0xA19C2A7E4F8B6D31ULL);
     EXPECT_EQ(appFor(kDown | kSelect, cfg), 0xA1D74A3F0CFF98D3ULL);
     EXPECT_EQ(appFor(kUp | kSelect, cfg), 0u);
@@ -28,10 +30,12 @@ TEST(HeldButtonsAppFor, DefaultsMatchTheShippedBindings)
 TEST(HeldButtonsAppFor, EachCombinationPicksItsOwnSlot)
 {
     WatchSettingsLocal::HeldButtons cfg;
+    cfg.down = 4;
     cfg.back = 1;
     cfg.downSelect = 2;
     cfg.upSelect = 3;
 
+    EXPECT_EQ(appFor(kDownMask, cfg), 4u);
     EXPECT_EQ(appFor(kBackMask, cfg), 1u);
     EXPECT_EQ(appFor(kDownSelectMask, cfg), 2u);
     EXPECT_EQ(appFor(kUpSelectMask, cfg), 3u);
@@ -44,11 +48,12 @@ TEST(HeldButtonsAppFor, OnlyAnExactCombinationMatches)
     cfg.downSelect = 2;
     cfg.upSelect = 3;
 
-    // A single button other than Back, and nothing held.
+    cfg.down = 4;
+
+    // A single button other than Back and Down, and nothing held.
     EXPECT_EQ(appFor(0, cfg), 0u);
     EXPECT_EQ(appFor(kUp, cfg), 0u);
     EXPECT_EQ(appFor(kSelect, cfg), 0u);
-    EXPECT_EQ(appFor(kDown, cfg), 0u);
 
     // A bound combination with one more button down is a different one.
     EXPECT_EQ(appFor(kBack | kSelect, cfg), 0u);
@@ -66,8 +71,10 @@ TEST(HeldButtonsAppFor, ASlotSetToNothingBindsNothing)
 {
     WatchSettingsLocal::HeldButtons cfg;
     cfg.back = 0;
+    cfg.down = 0;
 
     EXPECT_EQ(appFor(kBack, cfg), 0u);
+    EXPECT_EQ(appFor(kDown, cfg), 0u);
 }
 
 TEST(HeldButtonsParseId, ReadsHexInEitherCase)
@@ -118,6 +125,64 @@ TEST(HeldButtonsParseId, RefusesWhatIsNotAnIdAndLeavesTheResultAlone)
     EXPECT_FALSE(parseId(" A19C", id));                 // space
     EXPECT_FALSE(parseId("-1", id));                    // sign
     EXPECT_EQ(id, 99u);
+}
+
+TEST(HeldButtonsParseBinding, MusicIsOnlyForTheDownSlot)
+{
+    uint64_t out = 99;
+
+    ASSERT_TRUE(parseBinding("music", true, out));
+    EXPECT_EQ(out, WatchSettingsLocal::HeldButtons::kMusicControl);
+
+    out = 99;
+    EXPECT_FALSE(parseBinding("music", false, out));
+    EXPECT_EQ(out, 99u);
+
+    // Not spelled any other way, and not mistaken for an app.
+    EXPECT_FALSE(parseBinding("Music", true, out));
+    EXPECT_FALSE(parseBinding("1", true, out));
+    EXPECT_FALSE(parseBinding("0000000000000001", true, out));
+    EXPECT_EQ(out, 99u);
+}
+
+TEST(HeldButtonsParseBinding, IdsAndNothingStillParse)
+{
+    uint64_t out = 99;
+
+    ASSERT_TRUE(parseBinding("A19C2A7E4F8B6D31", false, out));
+    EXPECT_EQ(out, 0xA19C2A7E4F8B6D31ULL);
+
+    ASSERT_TRUE(parseBinding("", true, out));
+    EXPECT_EQ(out, 0u);
+}
+
+TEST(HeldButtonsFormatBinding, WritesMusicAnIdOrNothing)
+{
+    char text[kIdDigits + 1];
+
+    formatBinding(WatchSettingsLocal::HeldButtons::kMusicControl, text);
+    EXPECT_STREQ(text, "music");
+
+    formatBinding(0xA19C2A7E4F8B6D31ULL, text);
+    EXPECT_STREQ(text, "A19C2A7E4F8B6D31");
+
+    formatBinding(0, text);
+    EXPECT_STREQ(text, "");
+}
+
+TEST(HeldButtonsFormatBinding, RoundTripsThroughParse)
+{
+    const uint64_t bindings[] = { 0, WatchSettingsLocal::HeldButtons::kMusicControl,
+                                  0xA19C2A7E4F8B6D31ULL, 0xFFFFFFFFFFFFFFFFULL };
+
+    for (uint64_t original : bindings) {
+        char text[kIdDigits + 1];
+        formatBinding(original, text);
+
+        uint64_t back = 99;
+        ASSERT_TRUE(parseBinding(text, true, back)) << text;
+        EXPECT_EQ(back, original);
+    }
 }
 
 TEST(HeldButtonsFormatId, WritesSixteenUpperCaseDigits)

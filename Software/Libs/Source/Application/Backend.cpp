@@ -98,6 +98,7 @@ void Backend::run()
     mFindPhoneTimer.init("FindPhoneTim", this, &Backend::findPhoneTimCallback, true, nullptr);
     mMusicHoldTimer.init("MusicHoldTim", this, &Backend::musicHoldTimCallback, false, nullptr);
     mBackHoldTimer.init("BackHoldTim", this, &Backend::backHoldTimCallback, false, nullptr);
+    mChordHoldTimer.init("ChordHoldTim", this, &Backend::chordHoldTimCallback, false, nullptr);
 
     WatchSettingsDebug settingsDebug = Settings::DebugManager::GetInstance().getSettings();
     if (settingsDebug.battCfg.logEnable) {
@@ -2495,6 +2496,17 @@ void Backend::onPress(Interface::IButtons::Id id)
     Interface::IButtons &buttons = HWButtons::GetInstance();
     mMusicHoldTimer.stop();
     mBackHoldTimer.stop();
+    mChordHoldTimer.stop();
+
+    // R1 (Select) + L2 (Down) held together, and nothing else, starts the Timer
+    // app. The second press of the pair cancels the first one's single-button
+    // hold above, so the chord is not also a music-control request.
+    using Btn = Interface::IButtons::Id;
+    if ((id == Btn::SW2 || id == Btn::SW3) &&
+            buttons.get(Btn::SW2) && buttons.get(Btn::SW3) &&
+            !buttons.get(Btn::SW1) && !buttons.get(Btn::SW4)) {
+        mChordHoldTimer.start(skChordHoldMs);
+    } else
     if (id == Interface::IButtons::Id::SW3 || id == Interface::IButtons::Id::SW4) {
         bool otherHeld = false;
         for (auto other : { Interface::IButtons::Id::SW1, Interface::IButtons::Id::SW2,
@@ -2535,6 +2547,10 @@ void Backend::onRelease(Interface::IButtons::Id id)
     if (id == Interface::IButtons::Id::SW4) {
         mBackHoldTimer.stop();
     }
+    // Letting go of either button of the chord ends it.
+    if (id == Interface::IButtons::Id::SW2 || id == Interface::IButtons::Id::SW3) {
+        mChordHoldTimer.stop();
+    }
 }
 
 void Backend::onCode(Interface::IButtons::Code code)
@@ -2561,6 +2577,20 @@ void Backend::musicHoldTimCallback(void *arg)
 }
 
 
+void Backend::startAppById(uint64_t appId, const char *what)
+{
+    App::Application *app = App::Manager::GetInstance().findByAppID(appId);
+    if (!app) {
+        LOG_WARNING("%s: app 0x%016llX is not installed\n", what,
+                static_cast<unsigned long long>(appId));
+        return;
+    }
+
+    // Attempt 0, as a start the backend raises itself: the GUI shows the app
+    // on UserAppStartReq without a pending-launch entry to claim.
+    sendEventToBackend(G2BEvent::UserAppStart{ app->getGuiPID(), 0 });
+}
+
 void Backend::backHoldTimCallback(void *arg)
 {
     (void) arg;
@@ -2571,15 +2601,22 @@ void Backend::backHoldTimCallback(void *arg)
         return;
     }
 
-    App::Application *alarm = App::Manager::GetInstance().findByAppID(skAlarmAppId);
-    if (!alarm) {
-        LOG_WARNING("Back hold: Alarm app is not installed\n");
+    startAppById(skAlarmAppId, "Back hold");
+}
+
+void Backend::chordHoldTimCallback(void *arg)
+{
+    (void) arg;
+
+    // Armed only for exactly R1+L2 down; confirm both still are, to cover a
+    // release-versus-expiry race.
+    Interface::IButtons &buttons = HWButtons::GetInstance();
+    if (!buttons.get(Interface::IButtons::Id::SW2) ||
+            !buttons.get(Interface::IButtons::Id::SW3)) {
         return;
     }
 
-    // Attempt 0, as a start the backend raises itself: the GUI shows the app
-    // on UserAppStartReq without a pending-launch entry to claim.
-    sendEventToBackend(G2BEvent::UserAppStart{ alarm->getGuiPID(), 0 });
+    startAppById(skTimerAppId, "Select+Down hold");
 }
 
 // BLE

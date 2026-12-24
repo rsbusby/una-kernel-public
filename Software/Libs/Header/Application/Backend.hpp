@@ -196,6 +196,16 @@ private:
     // uappID of the Alarm example app (APP_ID in its CMakeLists.txt).
     static constexpr uint64_t skAlarmAppId = 0xA19C2A7E4F8B6D31ULL;
 
+    // R1 (Select) and L2 (Down) held together this long start the Timer app.
+    OS::Timer<Backend> mChordHoldTimer;
+    static constexpr uint32_t skChordHoldMs = 800;
+    // uappID of the Timer example app (APP_ID in its CMakeLists.txt).
+    static constexpr uint64_t skTimerAppId = 0xA1D74A3F0CFF98D3ULL;
+
+    /// Ask the backend to start an installed app by its app ID, as the
+    /// launcher does. Logs and does nothing when it is not installed.
+    void startAppById(uint64_t appId, const char *what);
+
     bool mEpoSyncState = false;
 
     bool mBlePinRequested = false;
@@ -242,6 +252,7 @@ private:
     void findPhoneTimCallback(void *arg);
     void musicHoldTimCallback(void *arg);
     void backHoldTimCallback(void *arg);
+    void chordHoldTimCallback(void *arg);
 
     bool isBleFirmwareFile(std::string_view path);
     bool isBleAppFile(std::string_view path);

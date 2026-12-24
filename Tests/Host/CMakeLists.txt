@@ -209,6 +209,7 @@ add_executable(una-host-tests
     kernel/SensorListener_test.cpp
     kernel/SessionFiles_test.cpp
     kernel/SettingsLocalManager_test.cpp
+    kernel/HeldButtons_test.cpp
     kernel/SettingsManagerBase_test.cpp
     kernel/SleepSchedule_test.cpp
     kernel/SourceStepTrack_test.cpp

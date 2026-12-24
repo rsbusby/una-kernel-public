@@ -23,7 +23,7 @@
 struct WatchSettingsLocal {
 
     /// Settings version.
-    static constexpr uint8_t kVersion = 7;
+    static constexpr uint8_t kVersion = 8;
 
     /**
      * @brief GPS power mode enumeration.
@@ -236,6 +236,30 @@ struct WatchSettingsLocal {
         }
     };
 
+    /**
+     * @brief Apps started by holding a button, or two together.
+     * @note  Each is the uappID of an installed app, 0 for nothing. The
+     *        defaults are the example Alarm and Timer apps; an ID that is no
+     *        longer installed does nothing when held.
+     */
+    struct HeldButtons {
+        uint64_t back       = 0xA19C2A7E4F8B6D31ULL;    ///< Back (R2) held: Alarm.
+        uint64_t downSelect = 0xA1D74A3F0CFF98D3ULL;    ///< Down + Select held: Timer.
+        uint64_t upSelect   = 0;                        ///< Up + Select held: nothing.
+
+        bool operator==(const HeldButtons &other) const
+        {
+            return (back == other.back &&
+                    downSelect == other.downSelect &&
+                    upSelect == other.upSelect);
+        }
+
+        bool operator!=(const HeldButtons &other) const
+        {
+            return !(*this == other);
+        }
+    };
+
     uint32_t version = kVersion;                    ///< Settings version
     /// Mute alerts the watch raises at the user -- phone notifications, calls
     /// and low battery -- across sound, vibration and the backlight. Feedback
@@ -263,6 +287,9 @@ struct WatchSettingsLocal {
 
     // Version 6 added vibro.level.
 
+    // Added in version 8
+    HeldButtons heldButtons;                        ///< Apps started by held buttons.
+
     /**
      * @brief Equality operator to compare two local settings configurations.
      * @param other The other SettingsLocal object to compare.
@@ -280,7 +307,8 @@ struct WatchSettingsLocal {
                 watchfaceAppId == other.watchfaceAppId &&
                 backlight == other.backlight &&
                 sleep == other.sleep &&
-                developerMode == other.developerMode);
+                developerMode == other.developerMode &&
+                heldButtons == other.heldButtons);
     }
 
     /**

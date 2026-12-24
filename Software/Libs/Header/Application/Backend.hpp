@@ -190,17 +190,14 @@ private:
     OS::Timer<Backend> mMusicHoldTimer;
     static constexpr uint32_t skMusicHoldMs = 800;
 
-    // R2 (Back) held this long starts the Alarm app.
-    OS::Timer<Backend> mBackHoldTimer;
-    static constexpr uint32_t skBackHoldMs = 800;
-    // uappID of the Alarm example app (APP_ID in its CMakeLists.txt).
-    static constexpr uint64_t skAlarmAppId = 0xA19C2A7E4F8B6D31ULL;
-
-    // R1 (Select) and L2 (Down) held together this long start the Timer app.
-    OS::Timer<Backend> mChordHoldTimer;
-    static constexpr uint32_t skChordHoldMs = 800;
-    // uappID of the Timer example app (APP_ID in its CMakeLists.txt).
-    static constexpr uint64_t skTimerAppId = 0xA1D74A3F0CFF98D3ULL;
+    // Back, or Down+Select, or Up+Select held this long starts the app bound to
+    // it in the local settings (WatchSettingsLocal::heldButtons).
+    OS::Timer<Backend> mHeldButtonsTimer;
+    static constexpr uint32_t skHeldButtonsMs = 800;
+    /// The buttons that must still be down when the armed timer expires; the
+    /// app is looked up from the settings then. Single byte: this core has no
+    /// 64-bit atomics, so an app ID could not be shared this way.
+    std::atomic<uint8_t> mHeldMask {0};
 
     /// Ask the backend to start an installed app by its app ID, as the
     /// launcher does. Logs and does nothing when it is not installed.
@@ -251,8 +248,7 @@ private:
     void bleMonitorTimCallback(void *arg);
     void findPhoneTimCallback(void *arg);
     void musicHoldTimCallback(void *arg);
-    void backHoldTimCallback(void *arg);
-    void chordHoldTimCallback(void *arg);
+    void heldButtonsTimCallback(void *arg);
 
     bool isBleFirmwareFile(std::string_view path);
     bool isBleAppFile(std::string_view path);

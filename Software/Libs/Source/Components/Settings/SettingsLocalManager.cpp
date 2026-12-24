@@ -6,7 +6,7 @@
  *
  * @code{.json}
  * {
- *   "version":7,
+ *   "version":8,
  *   "alertMute":false,
  *   "watchFaceId":"A1C0F5D38B26E479",
  *   "gpsPwrMode":0,
@@ -32,6 +32,11 @@
  *     "timeout":5,
  *     "gesture":true
  *   },
+ *   "heldButtons":{
+ *     "back":"A19C2A7E4F8B6D31",
+ *     "downSelect":"A1D74A3F0CFF98D3",
+ *     "upSelect":""
+ *   },
  *   "sleep":{
  *     "schedule":false,
  *     "active":false,
@@ -47,6 +52,7 @@
 
 #include "SettingsLocalManager.hpp"
 #include "NotificationVibration.hpp"
+#include "HeldButtons.hpp"
 
 #define LOG_MODULE_PRX      "Settings.Local"
 #define LOG_MODULE_LEVEL    LOG_LEVEL_DEBUG
@@ -189,6 +195,21 @@ bool LocalManager::parse(const char*         buff,
     // Version 5. Absent in older files, which leaves it off.
     r.get("developerMode", settings.developerMode);
 
+    // Version 8. The app IDs are hex strings, as watchFaceId is. A missing key
+    // keeps the default, an empty string switches that gesture off, and
+    // something that is not an ID is ignored rather than guessed at.
+    const struct { const char *key; uint64_t *dest; } heldKeys[] = {
+        { "heldButtons.back",       &settings.heldButtons.back },
+        { "heldButtons.downSelect", &settings.heldButtons.downSelect },
+        { "heldButtons.upSelect",   &settings.heldButtons.upSelect },
+    };
+    for (const auto &k : heldKeys) {
+        std::string_view text;
+        if (r.get(k.key, text) && !HeldButtons::parseId(text, *k.dest)) {
+            LOG_WARNING("%s is not an app id, ignored\n", k.key);
+        }
+    }
+
     r.get("sleep.schedule",         settings.sleep.schedule);
     r.get("sleep.active",            settings.sleep.active);
     r.get("sleep.scheduledActive",   settings.sleep.scheduledActive);
@@ -276,6 +297,18 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         SDK::JsonStreamWriter::KeyedMapScope m{w, "backlight"};
         w.add("timeout", settings.backlight.timeoutS);
         w.add("gesture", settings.backlight.gesture);
+    }
+
+    {
+        SDK::JsonStreamWriter::KeyedMapScope m{w, "heldButtons"};
+        char digits[HeldButtons::kIdDigits + 1];
+
+        HeldButtons::formatId(settings.heldButtons.back, digits);
+        w.add("back", digits);
+        HeldButtons::formatId(settings.heldButtons.downSelect, digits);
+        w.add("downSelect", digits);
+        HeldButtons::formatId(settings.heldButtons.upSelect, digits);
+        w.add("upSelect", digits);
     }
 
     {

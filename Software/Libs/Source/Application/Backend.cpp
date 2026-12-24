@@ -8,6 +8,7 @@
  */
 
 #include "Backend.hpp"
+#include "HeldButtons.hpp"
 
 #define LOG_MODULE_PRX      "Backend"
 #define LOG_MODULE_LEVEL    LOG_LEVEL_INFO
@@ -97,8 +98,7 @@ void Backend::run()
     mBleMonitorTimer.init("BleMonitorTim", this, &Backend::bleMonitorTimCallback, true, nullptr);
     mFindPhoneTimer.init("FindPhoneTim", this, &Backend::findPhoneTimCallback, true, nullptr);
     mMusicHoldTimer.init("MusicHoldTim", this, &Backend::musicHoldTimCallback, false, nullptr);
-    mBackHoldTimer.init("BackHoldTim", this, &Backend::backHoldTimCallback, false, nullptr);
-    mChordHoldTimer.init("ChordHoldTim", this, &Backend::chordHoldTimCallback, false, nullptr);
+    mHeldButtonsTimer.init("HeldBtnTim", this, &Backend::heldButtonsTimCallback, false, nullptr);
 
     WatchSettingsDebug settingsDebug = Settings::DebugManager::GetInstance().getSettings();
     if (settingsDebug.battCfg.logEnable) {
@@ -2486,45 +2486,61 @@ void Backend::onBatteryLow()
 }
 
 // Buttons
+namespace
+{
+
+/// The HeldButtons bit for a hardware button.
+uint8_t buttonBit(Interface::IButtons::Id id)
+{
+    switch (id) {
+        case Interface::IButtons::Id::SW1: return HeldButtons::kUp;
+        case Interface::IButtons::Id::SW2: return HeldButtons::kSelect;
+        case Interface::IButtons::Id::SW3: return HeldButtons::kDown;
+        case Interface::IButtons::Id::SW4: return HeldButtons::kBack;
+        default:                           return 0;
+    }
+}
+
+/// The buttons that are down now, as HeldButtons bits.
+uint8_t pressedMask(Interface::IButtons &buttons)
+{
+    uint8_t mask = 0;
+    for (auto id : { Interface::IButtons::Id::SW1, Interface::IButtons::Id::SW2,
+                     Interface::IButtons::Id::SW3, Interface::IButtons::Id::SW4 }) {
+        if (buttons.get(id)) {
+            mask |= buttonBit(id);
+        }
+    }
+    return mask;
+}
+
+} // namespace
+
 void Backend::onPress(Interface::IButtons::Id id)
 {
     ComponentFactory::GetInstance().getBacklight().on(backlightTimeoutMs());
 
-    // Arm a hold only on a clean press (no other button already held); any other
-    // button press cancels both, so a hold fires solely for its button alone.
-    // L2 (Down) opens the media-control screen, R2 (Back) starts the Alarm app.
-    Interface::IButtons &buttons = HWButtons::GetInstance();
-    mMusicHoldTimer.stop();
-    mBackHoldTimer.stop();
-    mChordHoldTimer.stop();
+    // Any press changes what is held, so any hold already armed is dropped and
+    // the new combination is looked at afresh. The press itself is included in
+    // the mask even if its pin has not been read as down yet.
+    WatchSettingsLocal settings = Settings::LocalManager::GetInstance().getSettings();
+    const uint8_t mask = pressedMask(HWButtons::GetInstance()) | buttonBit(id);
 
-    // R1 (Select) + L2 (Down) held together, and nothing else, starts the Timer
-    // app. The second press of the pair cancels the first one's single-button
-    // hold above, so the chord is not also a music-control request.
-    using Btn = Interface::IButtons::Id;
-    if ((id == Btn::SW2 || id == Btn::SW3) &&
-            buttons.get(Btn::SW2) && buttons.get(Btn::SW3) &&
-            !buttons.get(Btn::SW1) && !buttons.get(Btn::SW4)) {
-        mChordHoldTimer.start(skChordHoldMs);
-    } else
-    if (id == Interface::IButtons::Id::SW3 || id == Interface::IButtons::Id::SW4) {
-        bool otherHeld = false;
-        for (auto other : { Interface::IButtons::Id::SW1, Interface::IButtons::Id::SW2,
-                            Interface::IButtons::Id::SW3, Interface::IButtons::Id::SW4 }) {
-            if (other != id && buttons.get(other)) {
-                otherHeld = true;
-            }
-        }
-        if (!otherHeld) {
-            if (id == Interface::IButtons::Id::SW3) {
-                mMusicHoldTimer.start(skMusicHoldMs);
-            } else {
-                mBackHoldTimer.start(skBackHoldMs);
-            }
+    mMusicHoldTimer.stop();
+    mHeldButtonsTimer.stop();
+
+    if (mask == HeldButtons::kDown) {
+        // Down alone: media controls.
+        mMusicHoldTimer.start(skMusicHoldMs);
+    } else {
+        // Back, Down+Select or Up+Select, as configured. A combination bound
+        // to nothing arms nothing.
+        const uint64_t appId = HeldButtons::appFor(mask, settings.heldButtons);
+        if (appId != 0) {
+            mHeldMask.store(mask);
+            mHeldButtonsTimer.start(skHeldButtonsMs);
         }
     }
-
-    WatchSettingsLocal settings = Settings::LocalManager::GetInstance().getSettings();
 
     if (!settings.alertMutedFlag) {
         if (settings.sound.buttons) {
@@ -2543,13 +2559,9 @@ void Backend::onRelease(Interface::IButtons::Id id)
     if (id == Interface::IButtons::Id::SW3) {
         mMusicHoldTimer.stop();
     }
-    // Same for the Back hold.
-    if (id == Interface::IButtons::Id::SW4) {
-        mBackHoldTimer.stop();
-    }
-    // Letting go of either button of the chord ends it.
-    if (id == Interface::IButtons::Id::SW2 || id == Interface::IButtons::Id::SW3) {
-        mChordHoldTimer.stop();
+    // Letting go of any button in the armed combination ends it.
+    if (buttonBit(id) & mHeldMask.load()) {
+        mHeldButtonsTimer.stop();
     }
 }
 
@@ -2591,32 +2603,24 @@ void Backend::startAppById(uint64_t appId, const char *what)
     sendEventToBackend(G2BEvent::UserAppStart{ app->getGuiPID(), 0 });
 }
 
-void Backend::backHoldTimCallback(void *arg)
+void Backend::heldButtonsTimCallback(void *arg)
 {
     (void) arg;
 
-    // Armed only for a clean R2-alone press and cancelled by any other button;
-    // still confirm R2 is down to cover a release-versus-expiry race.
-    if (!HWButtons::GetInstance().get(Interface::IButtons::Id::SW4)) {
+    // Exactly the armed buttons must still be down: this covers a release, or
+    // another press, racing the expiry.
+    const uint8_t armed = mHeldMask.load();
+    if (armed == 0 || pressedMask(HWButtons::GetInstance()) != armed) {
         return;
     }
 
-    startAppById(skAlarmAppId, "Back hold");
-}
-
-void Backend::chordHoldTimCallback(void *arg)
-{
-    (void) arg;
-
-    // Armed only for exactly R1+L2 down; confirm both still are, to cover a
-    // release-versus-expiry race.
-    Interface::IButtons &buttons = HWButtons::GetInstance();
-    if (!buttons.get(Interface::IButtons::Id::SW2) ||
-            !buttons.get(Interface::IButtons::Id::SW3)) {
+    const uint64_t appId = HeldButtons::appFor(armed,
+            Settings::LocalManager::GetInstance().getSettings().heldButtons);
+    if (appId == 0) {
         return;
     }
 
-    startAppById(skTimerAppId, "Select+Down hold");
+    startAppById(appId, "Held buttons");
 }
 
 // BLE

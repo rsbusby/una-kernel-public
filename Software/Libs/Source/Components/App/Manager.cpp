@@ -495,6 +495,20 @@ Application* Manager::findByPID(uint32_t pid)
     return nullptr;
 }
 
+Application* Manager::findByAppID(uint64_t appId)
+{
+    if (appId == 0) {
+        return nullptr;
+    }
+
+    for (auto &app : mApps) {
+        if (app.getAppID() == appId) {
+            return &app;
+        }
+    }
+    return nullptr;
+}
+
 Application* Manager::findWatchFace(uint64_t appId)
 {
     if (appId == 0) {

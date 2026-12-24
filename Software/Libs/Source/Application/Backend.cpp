@@ -97,6 +97,7 @@ void Backend::run()
     mBleMonitorTimer.init("BleMonitorTim", this, &Backend::bleMonitorTimCallback, true, nullptr);
     mFindPhoneTimer.init("FindPhoneTim", this, &Backend::findPhoneTimCallback, true, nullptr);
     mMusicHoldTimer.init("MusicHoldTim", this, &Backend::musicHoldTimCallback, false, nullptr);
+    mBackHoldTimer.init("BackHoldTim", this, &Backend::backHoldTimCallback, false, nullptr);
 
     WatchSettingsDebug settingsDebug = Settings::DebugManager::GetInstance().getSettings();
     if (settingsDebug.battCfg.logEnable) {
@@ -2488,18 +2489,27 @@ void Backend::onPress(Interface::IButtons::Id id)
 {
     ComponentFactory::GetInstance().getBacklight().on(backlightTimeoutMs());
 
-    // Arm the media-control hold only on a clean L2 press (no other button already
-    // held); any other button press cancels it, so it fires solely for L2 alone.
-    if (id == Interface::IButtons::Id::SW3) {
-        Interface::IButtons &buttons = HWButtons::GetInstance();
-        bool otherHeld = buttons.get(Interface::IButtons::Id::SW1) ||
-                buttons.get(Interface::IButtons::Id::SW2) ||
-                buttons.get(Interface::IButtons::Id::SW4);
-        if (!otherHeld) {
-            mMusicHoldTimer.start(skMusicHoldMs);
+    // Arm a hold only on a clean press (no other button already held); any other
+    // button press cancels both, so a hold fires solely for its button alone.
+    // L2 (Down) opens the media-control screen, R2 (Back) starts the Alarm app.
+    Interface::IButtons &buttons = HWButtons::GetInstance();
+    mMusicHoldTimer.stop();
+    mBackHoldTimer.stop();
+    if (id == Interface::IButtons::Id::SW3 || id == Interface::IButtons::Id::SW4) {
+        bool otherHeld = false;
+        for (auto other : { Interface::IButtons::Id::SW1, Interface::IButtons::Id::SW2,
+                            Interface::IButtons::Id::SW3, Interface::IButtons::Id::SW4 }) {
+            if (other != id && buttons.get(other)) {
+                otherHeld = true;
+            }
         }
-    } else {
-        mMusicHoldTimer.stop();
+        if (!otherHeld) {
+            if (id == Interface::IButtons::Id::SW3) {
+                mMusicHoldTimer.start(skMusicHoldMs);
+            } else {
+                mBackHoldTimer.start(skBackHoldMs);
+            }
+        }
     }
 
     WatchSettingsLocal settings = Settings::LocalManager::GetInstance().getSettings();
@@ -2520,6 +2530,10 @@ void Backend::onRelease(Interface::IButtons::Id id)
     // Cancel the media-control hold if L2 is released before it elapses.
     if (id == Interface::IButtons::Id::SW3) {
         mMusicHoldTimer.stop();
+    }
+    // Same for the Back hold.
+    if (id == Interface::IButtons::Id::SW4) {
+        mBackHoldTimer.stop();
     }
 }
 
@@ -2546,6 +2560,27 @@ void Backend::musicHoldTimCallback(void *arg)
     }
 }
 
+
+void Backend::backHoldTimCallback(void *arg)
+{
+    (void) arg;
+
+    // Armed only for a clean R2-alone press and cancelled by any other button;
+    // still confirm R2 is down to cover a release-versus-expiry race.
+    if (!HWButtons::GetInstance().get(Interface::IButtons::Id::SW4)) {
+        return;
+    }
+
+    App::Application *alarm = App::Manager::GetInstance().findByAppID(skAlarmAppId);
+    if (!alarm) {
+        LOG_WARNING("Back hold: Alarm app is not installed\n");
+        return;
+    }
+
+    // Attempt 0, as a start the backend raises itself: the GUI shows the app
+    // on UserAppStartReq without a pending-launch entry to claim.
+    sendEventToBackend(G2BEvent::UserAppStart{ alarm->getGuiPID(), 0 });
+}
 
 // BLE
 void Backend::onPinRequest(uint32_t pin)

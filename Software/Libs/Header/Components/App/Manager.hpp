@@ -55,6 +55,13 @@ public:
     Application* findByPID(uint32_t pid);
 
     /**
+     * @brief   Any installed application with the given app ID, of any type.
+     * @param   appId: uappID to look for; 0 matches nothing.
+     * @retval  Pointer to the application, nullptr when it is not installed.
+     */
+    Application* findByAppID(uint64_t appId);
+
+    /**
      * @brief   The Clockface application with the given app ID.
      * @note    The type is part of the match, so an ID left over from an app
      *          that is no longer a face resolves to nothing rather than to

@@ -190,6 +190,12 @@ private:
     OS::Timer<Backend> mMusicHoldTimer;
     static constexpr uint32_t skMusicHoldMs = 800;
 
+    // R2 (Back) held this long starts the Alarm app.
+    OS::Timer<Backend> mBackHoldTimer;
+    static constexpr uint32_t skBackHoldMs = 800;
+    // uappID of the Alarm example app (APP_ID in its CMakeLists.txt).
+    static constexpr uint64_t skAlarmAppId = 0xA19C2A7E4F8B6D31ULL;
+
     bool mEpoSyncState = false;
 
     bool mBlePinRequested = false;
@@ -235,6 +241,7 @@ private:
     void bleMonitorTimCallback(void *arg);
     void findPhoneTimCallback(void *arg);
     void musicHoldTimCallback(void *arg);
+    void backHoldTimCallback(void *arg);
 
     bool isBleFirmwareFile(std::string_view path);
     bool isBleAppFile(std::string_view path);

@@ -38,6 +38,7 @@
  *     "downSelect":"A1D74A3F0CFF98D3",
  *     "upSelect":""
  *   },
+ *   "hiddenApps":["A12E9F4C8B7D3A65","A1F3C92B7E4D8A10"],
  *   "sleep":{
  *     "schedule":false,
  *     "active":false,
@@ -213,6 +214,28 @@ bool LocalManager::parse(const char*         buff,
         }
     }
 
+    // Apps left out of the app lists: an array of app IDs, as above. Missing
+    // hides nothing. An entry that is not an ID, or is empty, is skipped; more
+    // than HiddenApps::kMax are ignored.
+    size_t hiddenCount = 0;
+    if (r.getArrayLength("hiddenApps", hiddenCount)) {
+        uint8_t kept = 0;
+        for (size_t i = 0; i < hiddenCount && kept < WatchSettingsLocal::HiddenApps::kMax; ++i) {
+            char query[24];
+            std::snprintf(query, sizeof(query), "hiddenApps[%u]", static_cast<unsigned>(i));
+            std::string_view text;
+            uint64_t id = 0;
+            if (r.get(query, text) && HeldButtons::parseId(text, id) && id != 0) {
+                settings.hiddenApps.ids[kept++] = id;
+            } else {
+                LOG_WARNING("%s is not an app id, ignored\n", query);
+            }
+        }
+        for (; kept < WatchSettingsLocal::HiddenApps::kMax; ++kept) {
+            settings.hiddenApps.ids[kept] = 0;
+        }
+    }
+
     r.get("sleep.schedule",         settings.sleep.schedule);
     r.get("sleep.active",            settings.sleep.active);
     r.get("sleep.scheduledActive",   settings.sleep.scheduledActive);
@@ -314,6 +337,21 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         w.add("downSelect", digits);
         HeldButtons::formatId(settings.heldButtons.upSelect, digits);
         w.add("upSelect", digits);
+    }
+
+    {
+        size_t hidden = 0;
+        for (uint64_t id : settings.hiddenApps.ids) {
+            hidden += (id != 0);
+        }
+        SDK::JsonStreamWriter::KeyedArrayScope a{w, "hiddenApps", hidden};
+        char digits[HeldButtons::kIdDigits + 1];
+        for (uint64_t id : settings.hiddenApps.ids) {
+            if (id != 0) {
+                HeldButtons::formatId(id, digits);
+                w.add(digits);
+            }
+        }
     }
 
     {

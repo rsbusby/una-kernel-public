@@ -223,4 +223,32 @@ TEST(HeldButtonsFormatId, RoundTripsThroughParse)
     }
 }
 
+TEST(HiddenApps, NothingIsHiddenByDefault)
+{
+    const WatchSettingsLocal::HiddenApps hidden;
+    EXPECT_FALSE(hidden.contains(0xA12E9F4C8B7D3A65ULL));
+    EXPECT_FALSE(hidden.contains(0));
+}
+
+TEST(HiddenApps, FindsOnlyTheListedIds)
+{
+    WatchSettingsLocal::HiddenApps hidden;
+    hidden.ids[0] = 0xA12E9F4C8B7D3A65ULL;
+    hidden.ids[7] = 0xA1F3C92B7E4D8A10ULL;     // the last slot counts too
+
+    EXPECT_TRUE(hidden.contains(0xA12E9F4C8B7D3A65ULL));
+    EXPECT_TRUE(hidden.contains(0xA1F3C92B7E4D8A10ULL));
+    EXPECT_FALSE(hidden.contains(0xA1B7D4E29C8F105AULL));
+    EXPECT_FALSE(hidden.contains(0));           // an empty slot hides no app
+}
+
+TEST(HiddenApps, SettingsDifferWhenTheListDoes)
+{
+    WatchSettingsLocal a;
+    WatchSettingsLocal b;
+    EXPECT_TRUE(a == b);
+    b.hiddenApps.ids[0] = 0xA12E9F4C8B7D3A65ULL;
+    EXPECT_TRUE(a != b);
+}
+
 } // namespace

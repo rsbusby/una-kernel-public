@@ -266,6 +266,42 @@ struct WatchSettingsLocal {
         }
     };
 
+    /// Apps left out of the app lists (the tracking and top menus). Hidden apps
+    /// stay installed and can still be started by a held button; the stock
+    /// apps a user replaces with their own are the usual ones to hide.
+    struct HiddenApps {
+        static constexpr uint8_t kMax = 8;
+        uint64_t ids[kMax] = {};                    ///< uappIDs; 0 is an empty slot.
+
+        bool contains(uint64_t id) const
+        {
+            if (id == 0) {
+                return false;
+            }
+            for (uint64_t hidden : ids) {
+                if (hidden == id) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        bool operator==(const HiddenApps &other) const
+        {
+            for (uint8_t i = 0; i < kMax; ++i) {
+                if (ids[i] != other.ids[i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        bool operator!=(const HiddenApps &other) const
+        {
+            return !(*this == other);
+        }
+    };
+
     uint32_t version = kVersion;                    ///< Settings version
     /// Mute alerts the watch raises at the user -- phone notifications, calls
     /// and low battery -- across sound, vibration and the backlight. Feedback
@@ -295,6 +331,7 @@ struct WatchSettingsLocal {
 
     // Added in version 8
     HeldButtons heldButtons;                        ///< Apps started by held buttons.
+    HiddenApps hiddenApps;                          ///< Apps left out of the app lists.
 
     /**
      * @brief Equality operator to compare two local settings configurations.
@@ -314,7 +351,8 @@ struct WatchSettingsLocal {
                 backlight == other.backlight &&
                 sleep == other.sleep &&
                 developerMode == other.developerMode &&
-                heldButtons == other.heldButtons);
+                heldButtons == other.heldButtons &&
+                hiddenApps == other.hiddenApps);
     }
 
     /**

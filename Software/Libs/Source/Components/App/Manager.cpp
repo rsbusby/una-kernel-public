@@ -8,6 +8,7 @@
  */
 
 #include "App/Manager.hpp"
+#include "Components/Settings/SettingsLocalManager.hpp"
 #include "App/Validator.hpp"
 #include "App/AliasRules.hpp"
 #include "App/IconPool.hpp"
@@ -674,9 +675,11 @@ std::vector<uint64_t> Manager::getAppIds(App::Type t)
 {
     std::vector<uint64_t> result;
     result.reserve(mApps.size());
+    const WatchSettingsLocal::HiddenApps hidden =
+            Settings::LocalManager::GetInstance().getSettings().hiddenApps;
 
     for (auto &app : mApps) {
-        if (app.isType(t) && isListable(app)) {
+        if (app.isType(t) && isListable(app) && !hidden.contains(app.getAppID())) {
             result.push_back(app.getAppID());
         }
     }
@@ -688,6 +691,8 @@ std::vector<App::Item> Manager::getAppList(App::Type t)
 {
     std::vector<App::Item> result;
     result.reserve(mApps.size());
+    const WatchSettingsLocal::HiddenApps hidden =
+            Settings::LocalManager::GetInstance().getSettings().hiddenApps;
 
     for (auto &app : mApps) {
         if (!app.isType(t)) {
@@ -695,6 +700,12 @@ std::vector<App::Item> Manager::getAppList(App::Type t)
         }
 
         if (!isListable(app)) {
+            continue;
+        }
+
+        // Left out by the user (local settings "hiddenApps"): still installed,
+        // and still startable by a held button.
+        if (hidden.contains(app.getAppID())) {
             continue;
         }
 

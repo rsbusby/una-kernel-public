@@ -241,6 +241,11 @@ public:
      */
     bool appStart(uint32_t pid,
                   Gui::Config::AppLaunchOrigin origin = Gui::Config::AppLaunchOrigin::HOME);
+    /**
+     * @brief   Go back to the activity left running in the background, if any.
+     * @return  False when there is none, or the launch could not be sent.
+     */
+    bool resumeActivity();
     bool appGlancesStart();
     bool appGlancesStop();
     bool appGlancesUpdate();
@@ -572,6 +577,10 @@ protected:
     /// onAppStop() callback, so a stale value can never redirect an unrelated
     /// screen switch later on.
     Gui::Config::AppLaunchOrigin mAppExitOrigin = Gui::Config::AppLaunchOrigin::HOME;
+
+    /// GUI pid of an activity whose GUI has gone while its service runs on;
+    /// 0 when there is none. Back on the watch face returns to it.
+    uint32_t mResumeActivityPid = 0;
 
     struct {
         uint32_t steps;

@@ -532,6 +532,12 @@ struct UserAppStartReq {
 // Notify GUI that the app has stopped
 struct UserAppStopped {
     uint32_t pid;
+    /// An activity app's GUI has gone but its service goes on (a run left for
+    /// the watch face, say). The GUI keeps the app as one Back on the watch
+    /// face can return to, and sends the user to the watch face rather than the
+    /// tracking menu. False for every other stop, and for the stop of the
+    /// service itself, which is what lets the GUI forget the app again.
+    bool activityBackground = false;
 };
 // Notify GUI about the capabilities of the app
 struct UserAppCapabilities {

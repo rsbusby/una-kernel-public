@@ -151,4 +151,9 @@ void HomeView::handleKeyEvent(uint8_t key)
     if (key == Gui::Config::Button::R1) {
         application().gotoTrackingMenuScreenNoTransition();
     }
+
+    // Back: return to an activity that was left running. With none, nothing happens.
+    if (key == Gui::Config::Button::R2) {
+        presenter->resumeActivity();
+    }
 }

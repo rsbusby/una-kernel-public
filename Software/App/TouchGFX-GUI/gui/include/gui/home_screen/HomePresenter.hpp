@@ -27,6 +27,9 @@ public:
 
     virtual ~HomePresenter() {}
 
+    /** @brief Back on the watch face: return to an activity left running, if any. */
+    void resumeActivity() { model->resumeActivity(); }
+
     virtual void onCommonSettings(const WatchSettings &sett) override;
     virtual void onLocalSettings(const WatchSettingsLocal &sett) override;
     virtual void onBatteryLevel(uint8_t lvl) override;

@@ -998,6 +998,16 @@ bool Model::appStart(uint32_t pid, Gui::Config::AppLaunchOrigin origin)
     return true;
 }
 
+bool Model::resumeActivity()
+{
+    if (mResumeActivityPid == 0) {
+        return false;
+    }
+    // Started like any launch that does not come from a menu, so leaving it
+    // again lands on the watch face.
+    return appStart(mResumeActivityPid, Gui::Config::AppLaunchOrigin::HOME);
+}
+
 bool Model::appGlancesStart()
 {
     // Where the screen opens: the glances nearest it are started first.
@@ -1828,6 +1838,11 @@ void Model::onDataEvent(const B2GEvent::UserAppStartReq& evt)
 {
     LOG_DEBUG("UserAppStartReq [pid = 0x%08X]\n", evt.pid);
     
+    // Opened again, by whatever route: nothing is left to go back to.
+    if (evt.pid == mResumeActivityPid) {
+        mResumeActivityPid = 0;
+    }
+
     auto active = getActiveApp();
     if (active && active->pid != evt.pid) {
         LOG_DEBUG("Current active app [pid = 0x%08X] -> pause\n", active->pid);
@@ -1874,11 +1889,26 @@ void Model::onDataEvent(const B2GEvent::UserAppStopped& evt)
     // If the app is stopped/paused, you can remove it from the list, 
     // the GUI has no more business with it.
 
+    // The service of the activity held for Back on the watch face has ended:
+    // there is nothing left to go back to.
+    if (!evt.activityBackground && evt.pid == mResumeActivityPid) {
+        LOG_DEBUG("Resumable activity [pid = 0x%08X] gone\n", evt.pid);
+        mResumeActivityPid = 0;
+    }
+
     auto active = getActiveApp();
     if (active && active->pid == evt.pid) {
         LOG_DEBUG("Current active app [pid = 0x%08X] -> remove\n", active->pid);
-        const Gui::Config::AppLaunchOrigin origin = active->origin;
+        Gui::Config::AppLaunchOrigin origin = active->origin;
         removeApp(active->pid);
+
+        // An activity that left its service running is where Back on the watch
+        // face returns to, and leaving it lands on the watch face, not on the
+        // tracking menu it was started from.
+        if (evt.activityBackground) {
+            mResumeActivityPid = evt.pid;
+            origin = Gui::Config::AppLaunchOrigin::HOME;
+        }
 
         // If the active app is removed, we need to find the next active app
         active = getActiveApp();

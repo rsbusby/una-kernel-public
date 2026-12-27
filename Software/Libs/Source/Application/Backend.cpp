@@ -3211,7 +3211,12 @@ void Backend::onGuiStop(App::Application *app)
         LOG_ERROR("Watch face stop dropped (backend queue full)\n");
     }
 
-    sendEventToGui(B2GEvent::UserAppStopped{app->getGuiPID()});
+    // An activity that has lost its GUI but not its service is still going (a
+    // run the user left for the watch face): say so, so the GUI can offer a way
+    // back to it. Asked here, with the service's state as it is when the GUI
+    // goes; when the whole app is stopping, onSrvStop() follows and takes it back.
+    const bool activityBackground = app->isType(App::Type::kActivity) && app->isSrvRun();
+    sendEventToGui(B2GEvent::UserAppStopped{app->getGuiPID(), activityBackground});
 
     // Its image slot may be free now, for a glance that was refused.
     postGlanceRetry();
@@ -3232,7 +3237,13 @@ void Backend::onGuiStop(App::Application *app)
 
 void Backend::onSrvStop(App::Application *app)
 {
-    (void)app;
+    // The service of an activity has ended, so it is no longer one to go back
+    // to. Sent as a stop that is not a background one; the GUI matches the app
+    // by its pid and ignores it when it holds nothing for it.
+    if (app->isType(App::Type::kActivity)) {
+        sendEventToGui(B2GEvent::UserAppStopped{app->getGuiPID(), false});
+    }
+
     postGlanceRetry();
 }
 

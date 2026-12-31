@@ -6,7 +6,7 @@
  *
  * @code{.json}
  * {
- *   "version":8,
+ *   "version":7,
  *   "alertMute":false,
  *   "watchFaceId":"A1C0F5D38B26E479",
  *   "gpsPwrMode":0,
@@ -198,7 +198,7 @@ bool LocalManager::parse(const char*         buff,
     // Version 5. Absent in older files, which leaves it off.
     r.get("developerMode", settings.developerMode);
 
-    // Version 8. The app IDs are hex strings, as watchFaceId is; "down" can
+    // Fork addition (no version of its own). The app IDs are hex strings, as watchFaceId is; "down" can
     // also be "music". A missing key keeps the default, an empty string
     // switches that gesture off, and something that is not a binding is
     // ignored rather than guessed at.

@@ -23,7 +23,7 @@
 struct WatchSettingsLocal {
 
     /// Settings version.
-    static constexpr uint8_t kVersion = 8;
+    static constexpr uint8_t kVersion = 7;
 
     /**
      * @brief GPS power mode enumeration.
@@ -335,7 +335,8 @@ struct WatchSettingsLocal {
 
     // Version 6 added vibro.level.
 
-    // Added in version 8
+    // Fork additions. Not tied to kVersion: they are read by key name, so a file
+    // without them keeps the defaults and they need no version of their own.
     HeldButtons heldButtons;                        ///< Apps started by held buttons.
     HiddenApps hiddenApps;                          ///< Apps left out of the app lists.
 

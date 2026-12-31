@@ -144,6 +144,7 @@ enum class AppLaunchOrigin : uint8_t {
     HOME = 0,       ///< Unknown / not launched from a menu - fall back to the watch face
     TOP_MENU,       ///< Utility apps, launched from the top menu
     TRACKING_MENU,  ///< Activity apps, launched from the tracking menu
+    GLANCES,        ///< A glance's detail screen, opened with Select on the Glances screen
 };
 
 namespace Menu

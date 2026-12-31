@@ -539,6 +539,9 @@ struct UserAppIcons {
 struct UserAppStartReq {
     uint32_t pid;
     uint32_t attempt;
+    /// The glance Select was just pressed on is opening its own detail GUI.
+    /// Exiting it returns to the Glances screen (AppLaunchOrigin::GLANCES).
+    bool fromGlanceSelect = false;
 };
 // Notify GUI that the app has stopped
 struct UserAppStopped {

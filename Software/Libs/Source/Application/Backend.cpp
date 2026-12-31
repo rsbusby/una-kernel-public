@@ -1215,6 +1215,7 @@ void Backend::guiHandler(const G2BEvent::UserAppGlanceSelect &evt)
 {
     LOG_DEBUG("UserAppGlanceSelect [pid = 0x%08X]\n", evt.pid);
 
+    mGlanceSelectPid.store(evt.pid);
     App::Manager::GetInstance().dispatchGlanceSelect(evt.pid);
 }
 
@@ -1223,6 +1224,7 @@ void Backend::guiHandler(const G2BEvent::UserAppGlancesStop &evt)
     LOG_DEBUG("UserAppGlancesStop\n");
 
     mGlancesOpen.store(false);
+    mGlanceSelectPid.store(0);
     mGlanceList.reset();
 
     App::Manager& appmgr = App::Manager::GetInstance();
@@ -3352,7 +3354,11 @@ void Backend::onGuiResumeRequest(App::Application *app)
     LOG_DEBUG("App: %s, PID 0x%08X\n", app->getName(), app->getGuiPID());
     // Attempt 0: the app asked for this, not the user, so it must not claim
     // an origin recorded for a launch still in flight for the same pid.
-    sendEventToGui(B2GEvent::UserAppStartReq{app->getGuiPID(), 0});
+    // Exchange: only the first request after Select, from that very glance,
+    // counts as its detail screen.
+    uint32_t selected = app->getSrvPID();
+    const bool fromGlance = mGlanceSelectPid.compare_exchange_strong(selected, 0u);
+    sendEventToGui(B2GEvent::UserAppStartReq{app->getGuiPID(), 0, fromGlance});
 }
 
 void Backend::onCapabilities(App::Application *app, const App::Capabilities &caps)

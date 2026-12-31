@@ -260,6 +260,9 @@ void Model::switchToNextPriorityScreen()
         case Gui::Config::AppLaunchOrigin::TRACKING_MENU:
             application().gotoTrackingMenuScreenNoTransition();
             return;
+        case Gui::Config::AppLaunchOrigin::GLANCES:
+            application().gotoGlancesScreenNoTransition();
+            return;
         case Gui::Config::AppLaunchOrigin::HOME:
             break;
     }
@@ -1840,6 +1843,9 @@ void Model::returnFromAppLaunchFailure()
         case Gui::Config::AppLaunchOrigin::TRACKING_MENU:
             application().gotoTrackingMenuScreenNoTransition();
             return;
+        case Gui::Config::AppLaunchOrigin::GLANCES:
+            application().gotoGlancesScreenNoTransition();
+            return;
         case Gui::Config::AppLaunchOrigin::HOME:
             break;
     }
@@ -1881,6 +1887,12 @@ void Model::onDataEvent(const B2GEvent::UserAppStartReq& evt)
         // app starts with no origin and exiting it lands on Home.
         ctx.origin = mExpiredLaunch.origin;
         mExpiredLaunch = {};
+    }
+
+    if (evt.fromGlanceSelect) {
+        // The glance Select was pressed on opened its detail screen: exiting
+        // returns to the Glances screen, on the same glance.
+        ctx.origin = Gui::Config::AppLaunchOrigin::GLANCES;
     }
 
     if (ctx.origin == Gui::Config::AppLaunchOrigin::TRACKING_MENU) {

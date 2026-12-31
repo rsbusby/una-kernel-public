@@ -316,6 +316,11 @@ private:
     void guiHandler(const G2BEvent::UserAppGlancesStop &evt);
     void guiHandler(const G2BEvent::UserAppGlancesListReq &evt);
     void guiHandler(const G2BEvent::UserAppGlanceSelect &evt);
+
+    /// Service PID of the glance Select was last pressed on, until it has
+    /// asked for its GUI or the Glances screen closes. Written on the Backend
+    /// thread, read on the app's thread.
+    std::atomic<uint32_t> mGlanceSelectPid {0};
     void guiHandler(const G2BEvent::UserAppPause &evt);
     void guiHandler(const G2BEvent::UserAppResume &evt);
     void guiHandler(const G2BEvent::UserAppStop &evt);

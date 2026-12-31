@@ -484,6 +484,9 @@ struct MediaNowPlaying {
 // Request to open the media-control screen (e.g. a long L2 button press).
 struct MediaControlRequest {};
 
+// Request to open the app menu (a long Up press on the watch face, when bound).
+struct TopMenuRequest {};
+
 struct FindPhoneConfirmation {};
 
 struct Settings {
@@ -692,6 +695,7 @@ using Data = std::variant<
 
         MediaNowPlaying,
         MediaControlRequest,
+        TopMenuRequest,
 
         FindPhoneConfirmation,
 

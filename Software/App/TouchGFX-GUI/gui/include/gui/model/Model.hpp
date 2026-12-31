@@ -621,6 +621,7 @@ protected:
     void onDataEvent(const B2GEvent::PhoneNotificationRemove &evt);
     void onDataEvent(const B2GEvent::MediaNowPlaying &evt);
     void onDataEvent(const B2GEvent::MediaControlRequest &evt);
+    void onDataEvent(const B2GEvent::TopMenuRequest &evt);
     void onDataEvent(const B2GEvent::FindPhoneConfirmation &evt);
     void onDataEvent(const B2GEvent::Settings &evt);
     void onDataEvent(const B2GEvent::SettingsLocal &evt);

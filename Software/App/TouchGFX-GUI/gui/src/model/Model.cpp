@@ -1663,6 +1663,14 @@ void Model::onDataEvent(const B2GEvent::MediaControlRequest &evt)
     application().gotoMediaControlScreenNoTransition();
 }
 
+void Model::onDataEvent(const B2GEvent::TopMenuRequest &evt)
+{
+    (void) evt;
+
+    // A long Up on the watch face; the backend only sends it from there.
+    application().gotoTopMenuScreenNoTransition();
+}
+
 void Model::onDataEvent(const B2GEvent::FindPhoneConfirmation &evt)
 {
     LOG_DEBUG("FindPhoneConfirmation\n");

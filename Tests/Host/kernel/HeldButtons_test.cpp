@@ -252,3 +252,48 @@ TEST(HiddenApps, SettingsDifferWhenTheListDoes)
 }
 
 } // namespace
+
+TEST(HeldButtonsUp, UpAloneHasItsOwnSlot)
+{
+    WatchSettingsLocal::HeldButtons cfg;
+    EXPECT_EQ(appFor(kUpMask, cfg), 0u);        // unset: nothing, so a click opens the menu as before
+
+    cfg.up = WatchSettingsLocal::HeldButtons::kMenu;
+    EXPECT_EQ(appFor(kUpMask, cfg), WatchSettingsLocal::HeldButtons::kMenu);
+    EXPECT_EQ(appFor(kUp | kSelect, cfg), 0u);  // a chord with Up is not Up alone
+}
+
+TEST(HeldButtonsUp, MenuIsOnlyAcceptedWhereAllowed)
+{
+    uint64_t out = 99;
+    EXPECT_FALSE(parseBinding("menu", false, out));
+    EXPECT_EQ(out, 99u);
+
+    EXPECT_TRUE(parseBinding("menu", false, out, true));
+    EXPECT_EQ(out, WatchSettingsLocal::HeldButtons::kMenu);
+
+    // The reserved value is not an app ID and cannot be spelled as one.
+    out = 99;
+    EXPECT_FALSE(parseBinding("2", false, out, true));
+    EXPECT_FALSE(parseBinding("0000000000000002", false, out, true));
+    EXPECT_EQ(out, 99u);
+}
+
+TEST(HeldButtonsUp, MenuRoundTripsThroughFormat)
+{
+    char digits[kIdDigits + 1];
+    formatBinding(WatchSettingsLocal::HeldButtons::kMenu, digits);
+    EXPECT_STREQ(digits, "menu");
+
+    uint64_t out = 0;
+    EXPECT_TRUE(parseBinding(digits, false, out, true));
+    EXPECT_EQ(out, WatchSettingsLocal::HeldButtons::kMenu);
+}
+
+TEST(HeldButtonsUp, SettingsDifferWhenUpDoes)
+{
+    WatchSettingsLocal a, b;
+    EXPECT_TRUE(a == b);
+    b.heldButtons.up = WatchSettingsLocal::HeldButtons::kMenu;
+    EXPECT_TRUE(a != b);
+}

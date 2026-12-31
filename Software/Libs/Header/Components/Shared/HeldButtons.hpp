@@ -32,6 +32,7 @@ inline constexpr uint8_t kDownMask       = kDown;
 inline constexpr uint8_t kBackMask       = kBack;
 inline constexpr uint8_t kDownSelectMask = kDown | kSelect;
 inline constexpr uint8_t kUpSelectMask   = kUp | kSelect;
+inline constexpr uint8_t kUpMask         = kUp;
 
 /**
  * @brief   The app bound to exactly this set of held buttons.
@@ -46,6 +47,7 @@ inline uint64_t appFor(uint8_t mask, const WatchSettingsLocal::HeldButtons &cfg)
     switch (mask) {
         case kDownMask:         return cfg.down;
         case kBackMask:         return cfg.back;
+        case kUpMask:           return cfg.up;
         case kDownSelectMask:   return cfg.downSelect;
         case kUpSelectMask:     return cfg.upSelect;
         default:                return 0;
@@ -92,6 +94,9 @@ inline bool parseId(std::string_view text, uint64_t &out)
 /// The text that stands for the media controls in the settings file.
 inline constexpr std::string_view kMusicText = "music";
 
+/// The text that stands for opening the app menu in the settings file.
+inline constexpr std::string_view kMenuText = "menu";
+
 /**
  * @brief   Read what a settings-file entry binds a gesture to.
  * @param   text: an app ID as parseId() reads it, or "music".
@@ -100,8 +105,16 @@ inline constexpr std::string_view kMusicText = "music";
  * @param   out: the binding; untouched when the text is not one.
  * @retval  true if the text was a valid binding.
  */
-inline bool parseBinding(std::string_view text, bool allowMusic, uint64_t &out)
+inline bool parseBinding(std::string_view text, bool allowMusic, uint64_t &out,
+                         bool allowMenu = false)
 {
+    if (text == kMenuText) {
+        if (!allowMenu) {
+            return false;
+        }
+        out = WatchSettingsLocal::HeldButtons::kMenu;
+        return true;
+    }
     if (text == kMusicText) {
         if (!allowMusic) {
             return false;
@@ -110,7 +123,8 @@ inline bool parseBinding(std::string_view text, bool allowMusic, uint64_t &out)
         return true;
     }
     uint64_t id = 0;
-    if (!parseId(text, id) || id == WatchSettingsLocal::HeldButtons::kMusicControl) {
+    if (!parseId(text, id) || id == WatchSettingsLocal::HeldButtons::kMusicControl ||
+        id == WatchSettingsLocal::HeldButtons::kMenu) {
         // The reserved value is not an app ID, so it cannot be spelled as one.
         return false;
     }
@@ -151,6 +165,11 @@ inline void formatBinding(uint64_t binding, char (&out)[kIdDigits + 1])
     if (binding == WatchSettingsLocal::HeldButtons::kMusicControl) {
         std::memcpy(out, kMusicText.data(), kMusicText.size());
         out[kMusicText.size()] = '\0';
+        return;
+    }
+    if (binding == WatchSettingsLocal::HeldButtons::kMenu) {
+        std::memcpy(out, kMenuText.data(), kMenuText.size());
+        out[kMenuText.size()] = '\0';
         return;
     }
     formatId(binding, out);

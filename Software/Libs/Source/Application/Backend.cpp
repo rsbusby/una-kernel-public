@@ -2537,6 +2537,13 @@ void Backend::onPress(Interface::IButtons::Id id)
         if (mask == HeldButtons::kDownMask) {
             mMusicHoldTimer.start(skMusicHoldMs);
         }
+    } else if (bound == WatchSettingsLocal::HeldButtons::kMenu) {
+        // Held Up opens the app menu, from the watch face only: elsewhere Up
+        // is what moves a list.
+        if (mask == HeldButtons::kUpMask && mHomeShown) {
+            mHeldMask.store(mask);
+            mHeldButtonsTimer.start(skHeldButtonsMs);
+        }
     } else if (bound != 0) {
         mHeldMask.store(mask);
         mHeldButtonsTimer.start(skHeldButtonsMs);
@@ -2616,6 +2623,12 @@ void Backend::heldButtonsTimCallback(void *arg)
 
     const uint64_t appId = HeldButtons::appFor(armed,
             Settings::LocalManager::GetInstance().getSettings().heldButtons);
+    if (appId == WatchSettingsLocal::HeldButtons::kMenu) {
+        if (mHomeShown) {
+            sendEventToGui(B2GEvent::TopMenuRequest{});
+        }
+        return;
+    }
     if (appId == 0 || appId == WatchSettingsLocal::HeldButtons::kMusicControl) {
         return;
     }

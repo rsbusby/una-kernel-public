@@ -30,6 +30,13 @@ public:
     /** @brief Back on the watch face: return to an activity left running, if any. */
     void resumeActivity() { model->resumeActivity(); }
 
+    /// False when Up is set to open the app menu on a hold: a click then only
+    /// lights the screen, which the press has already done.
+    bool upClickOpensMenu() const
+    {
+        return model->getLocalSettings().heldButtons.up != WatchSettingsLocal::HeldButtons::kMenu;
+    }
+
     virtual void onCommonSettings(const WatchSettings &sett) override;
     virtual void onLocalSettings(const WatchSettingsLocal &sett) override;
     virtual void onBatteryLevel(uint8_t lvl) override;

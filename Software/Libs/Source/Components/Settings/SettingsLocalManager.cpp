@@ -36,7 +36,8 @@
  *     "down":"music",
  *     "back":"A19C2A7E4F8B6D31",
  *     "downSelect":"A1D74A3F0CFF98D3",
- *     "upSelect":""
+ *     "upSelect":"",
+ *     "up":""
  *   },
  *   "hiddenApps":["A12E9F4C8B7D3A65","A1F3C92B7E4D8A10"],
  *   "sleep":{
@@ -201,15 +202,16 @@ bool LocalManager::parse(const char*         buff,
     // also be "music". A missing key keeps the default, an empty string
     // switches that gesture off, and something that is not a binding is
     // ignored rather than guessed at.
-    const struct { const char *key; uint64_t *dest; bool allowMusic; } heldKeys[] = {
-        { "heldButtons.down",       &settings.heldButtons.down,       true  },
-        { "heldButtons.back",       &settings.heldButtons.back,       false },
-        { "heldButtons.downSelect", &settings.heldButtons.downSelect, false },
-        { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   false },
+    const struct { const char *key; uint64_t *dest; bool allowMusic; bool allowMenu; } heldKeys[] = {
+        { "heldButtons.down",       &settings.heldButtons.down,       true,  false },
+        { "heldButtons.back",       &settings.heldButtons.back,       false, false },
+        { "heldButtons.downSelect", &settings.heldButtons.downSelect, false, false },
+        { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   false, false },
+        { "heldButtons.up",         &settings.heldButtons.up,         false, true  },
     };
     for (const auto &k : heldKeys) {
         std::string_view text;
-        if (r.get(k.key, text) && !HeldButtons::parseBinding(text, k.allowMusic, *k.dest)) {
+        if (r.get(k.key, text) && !HeldButtons::parseBinding(text, k.allowMusic, *k.dest, k.allowMenu)) {
             LOG_WARNING("%s is not a valid binding, ignored\n", k.key);
         }
     }
@@ -337,6 +339,8 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         w.add("downSelect", digits);
         HeldButtons::formatId(settings.heldButtons.upSelect, digits);
         w.add("upSelect", digits);
+        HeldButtons::formatBinding(settings.heldButtons.up, digits);
+        w.add("up", digits);
     }
 
     {

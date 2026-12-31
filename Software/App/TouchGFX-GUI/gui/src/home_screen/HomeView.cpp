@@ -140,7 +140,7 @@ void HomeView::handleTickEvent()
 
 void HomeView::handleKeyEvent(uint8_t key)
 {
-    if (key == Gui::Config::Button::L1) {
+    if (key == Gui::Config::Button::L1 && presenter->upClickOpensMenu()) {
         application().gotoTopMenuScreenNoTransition();
     }
 

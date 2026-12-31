@@ -496,6 +496,13 @@ Application* Manager::findByPID(uint32_t pid)
     return nullptr;
 }
 
+void Manager::dispatchGlanceSelect(uint32_t pid)
+{
+    if (Application *app = findByPID(pid)) {
+        app->dispatchGlanceSelect(OS::GetTimeMs());
+    }
+}
+
 Application* Manager::findByAppID(uint64_t appId)
 {
     if (appId == 0) {

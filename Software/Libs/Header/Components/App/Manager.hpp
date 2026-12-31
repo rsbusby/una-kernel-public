@@ -54,6 +54,10 @@ public:
 
     Application* findByPID(uint32_t pid);
 
+    /// Select was pressed on the Glances screen with this glance (service PID)
+    /// in the centre: tell its service, and no other.
+    void dispatchGlanceSelect(uint32_t pid);
+
     /**
      * @brief   Any installed application with the given app ID, of any type.
      * @param   appId: uappID to look for; 0 matches nothing.

@@ -31,6 +31,8 @@ public:
     virtual void onAppGlanceList(const App::GlanceListRef &list) override;
 
     void requestGlanceList();
+    /// Select pressed on a glance app (service PID): only that glance is told.
+    void selectGlanceApp(uint32_t pid);
 
 private:
     GlancesPresenter();

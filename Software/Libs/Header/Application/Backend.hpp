@@ -315,6 +315,7 @@ private:
     void guiHandler(const G2BEvent::UserAppGlancesStart &evt);
     void guiHandler(const G2BEvent::UserAppGlancesStop &evt);
     void guiHandler(const G2BEvent::UserAppGlancesListReq &evt);
+    void guiHandler(const G2BEvent::UserAppGlanceSelect &evt);
     void guiHandler(const G2BEvent::UserAppPause &evt);
     void guiHandler(const G2BEvent::UserAppResume &evt);
     void guiHandler(const G2BEvent::UserAppStop &evt);

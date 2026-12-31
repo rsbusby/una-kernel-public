@@ -1,4 +1,5 @@
 #include <gui/glances_screen/GlancesView.hpp>
+#include "Components/Shared/GlanceListOrder.hpp"
 
 GlancesView::GlancesView()
 {
@@ -57,6 +58,13 @@ void GlancesView::handleKeyEvent(uint8_t key)
     if (key == Gui::Config::Button::R1) {
         if (menu.isNotificationSelected()) {
             application().gotoPhoneNotificationListScreenNoTransition();
+        } else {
+            // A glance app may use Select (e.g. to open a detail screen):
+            // tell the one in the centre, and no other.
+            const uint32_t pid = menu.getSelectedGlance();
+            if (pid != App::GlanceListOrder::kNotifications) {
+                presenter->selectGlanceApp(pid);
+            }
         }
         menu.selectNextLastActivity();
     }

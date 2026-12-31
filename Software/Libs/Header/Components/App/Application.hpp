@@ -298,6 +298,8 @@ public:
     void onGlanceTick(uint32_t timestamp,
                       uint32_t pushTimeoutMs = DualAppComm::SEND_TIMEOUT_MS);
     void onGlanceStop();
+    /// Select was pressed with this app's glance in the centre of the list.
+    void onGlanceSelect(uint32_t timestamp);
 
     void onEventButton(uint32_t timestamp, SDK::Message::EventButton::Id id, SDK::Message::EventButton::Event event);
 
@@ -669,6 +671,10 @@ private:
     // destroy(), closing the use-after-free window on the raw instance pointer.
     void dispatchFrameTick(uint32_t timestamp);
     void dispatchGlanceTick(uint32_t timestamp);
+
+    /// Tell this app's service, if it is showing its glance, that Select was
+    /// pressed on it. A SW2 PRESS EventButton, sent to the service only.
+    void dispatchGlanceSelect(uint32_t timestamp);
 
     /// The extra tick a settling glance gets, on top of dispatchGlanceTick().
     /// Returns whether the glance is still settling.

@@ -248,6 +248,7 @@ public:
     bool resumeActivity();
     bool appGlancesStart();
     bool appGlancesStop();
+    bool appGlanceSelect(uint32_t pid);
     bool appGlancesUpdate();
 
     /**

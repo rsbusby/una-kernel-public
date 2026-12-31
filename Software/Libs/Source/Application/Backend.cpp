@@ -1211,6 +1211,13 @@ void Backend::guiHandler(const G2BEvent::UserAppGlancesStart &evt)
     appmgr.startGlances(App::Sorter(mSettings.glances), evt.nearPid);
 }
 
+void Backend::guiHandler(const G2BEvent::UserAppGlanceSelect &evt)
+{
+    LOG_DEBUG("UserAppGlanceSelect [pid = 0x%08X]\n", evt.pid);
+
+    App::Manager::GetInstance().dispatchGlanceSelect(evt.pid);
+}
+
 void Backend::guiHandler(const G2BEvent::UserAppGlancesStop &evt)
 {
     LOG_DEBUG("UserAppGlancesStop\n");

@@ -388,6 +388,14 @@ void Application::dispatchGlanceTick(uint32_t timestamp)
     }
 }
 
+void Application::dispatchGlanceSelect(uint32_t timestamp)
+{
+    OS::MutexCS cs(*mpLifecycleMutex);
+    if (mApp != nullptr && mApp->isGlanceRun()) {
+        mApp->onGlanceSelect(timestamp);
+    }
+}
+
 bool Application::dispatchGlanceSettleTick(uint32_t timestamp)
 {
     // Glances only: these ticks are there to get a starting glance's first
@@ -894,6 +902,20 @@ bool AppInstance::isGlanceSettling(uint32_t nowMs) const
 {
     return isGlanceRun() &&
            GlanceTiming::InSettleWindow(mGlanceStartMs.load(std::memory_order_relaxed), nowMs);
+}
+
+void AppInstance::onGlanceSelect(uint32_t timestamp)
+{
+    if (isSrvRun()) {
+        auto* msg = mMessageMgr.allocateMessage<SDK::Message::EventButton>();
+        if (msg) {
+            msg->timestamp = timestamp;
+            msg->id = SDK::Message::EventButton::Id::SW2;
+            msg->event = SDK::Message::EventButton::Event::PRESS;
+            mAppComm.sendToService(msg);
+            mMessageMgr.releaseMessage(msg);
+        }
+    }
 }
 
 void AppInstance::onGlanceStop()

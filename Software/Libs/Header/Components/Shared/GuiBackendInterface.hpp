@@ -173,6 +173,13 @@ struct UserAppGlancesStart {
 struct UserAppGlancesStop {};
 // Request to get the list of glances data
 struct UserAppGlancesListReq {};
+// Select (R1) was pressed on the Glances screen with this glance in the centre.
+// Only that glance's service is told (as a SW2 PRESS EventButton): glance
+// services must not act on the button themselves, or every glance on the
+// screen would.
+struct UserAppGlanceSelect {
+    uint32_t pid = 0;   ///< the glance's service PID
+};
 
 // Request to resume an app
 struct UserAppResume {
@@ -347,6 +354,7 @@ using Data = std::variant<
         UserAppGlancesStart,
         UserAppGlancesStop,
         UserAppGlancesListReq,
+        UserAppGlanceSelect,
         UserAppResume,
         UserAppPause,
         UserAppStop,

@@ -1014,6 +1014,11 @@ bool Model::appGlancesStart()
     return mBackend.sendEventToBackend(G2BEvent::UserAppGlancesStart{ getGlancesSelected() });
 }
 
+bool Model::appGlanceSelect(uint32_t pid)
+{
+    return mBackend.sendEventToBackend(G2BEvent::UserAppGlanceSelect{ pid });
+}
+
 bool Model::appGlancesStop()
 {
     return mBackend.sendEventToBackend(G2BEvent::UserAppGlancesStop{});

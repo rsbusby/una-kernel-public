@@ -35,6 +35,11 @@ void GlancesPresenter::activate()
     requestGlanceList();
 }
 
+void GlancesPresenter::selectGlanceApp(uint32_t pid)
+{
+    model->appGlanceSelect(pid);
+}
+
 void GlancesPresenter::deactivate()
 {
     model->setGlancesSelected(view.getSelectedGlance());

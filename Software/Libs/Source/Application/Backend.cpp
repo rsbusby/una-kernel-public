@@ -2538,10 +2538,27 @@ void Backend::onPress(Interface::IButtons::Id id)
     mMusicHoldTimer.stop();
     mHeldButtonsTimer.stop();
 
+    // Double tap on Up, on the watch face only. The second press starts the
+    // app at once and is not also armed as a hold.
+    bool doubleTapped = false;
+    if (mask == HeldButtons::kUpMask && mHomeShown && settings.heldButtons.upDouble != 0) {
+        const uint32_t now = OS::GetTimeMs();
+        if (mUpTapValid && HeldButtons::isDoubleTap(mUpTapMs, now)) {
+            mUpTapValid = false;
+            doubleTapped = true;
+            startAppById(settings.heldButtons.upDouble, "Double tap");
+        } else {
+            mUpTapValid = true;
+            mUpTapMs = now;
+        }
+    } else {
+        mUpTapValid = false;
+    }
+
     // What the combination is bound to: nothing (0), the media controls (Down
     // alone only), or an app. Down alone's timer is the long-standing one, and
     // it is not told to start an app.
-    const uint64_t bound = HeldButtons::appFor(mask, settings.heldButtons);
+    const uint64_t bound = doubleTapped ? 0 : HeldButtons::appFor(mask, settings.heldButtons);
     if (bound == WatchSettingsLocal::HeldButtons::kMusicControl) {
         if (mask == HeldButtons::kDownMask) {
             mMusicHoldTimer.start(skMusicHoldMs);

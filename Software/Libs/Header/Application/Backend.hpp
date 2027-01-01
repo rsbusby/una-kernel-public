@@ -199,6 +199,12 @@ private:
     /// 64-bit atomics, so an app ID could not be shared this way.
     std::atomic<uint8_t> mHeldMask {0};
 
+    /// Up pressed alone on the watch face: when, so a second press within
+    /// HeldButtons::kDoubleTapMs starts the upDouble app. Any other press
+    /// clears it.
+    uint32_t mUpTapMs = 0;
+    bool mUpTapValid = false;
+
     /// Ask the backend to start an installed app by its app ID, as the
     /// launcher does. Logs and does nothing when it is not installed.
     void startAppById(uint64_t appId, const char *what);

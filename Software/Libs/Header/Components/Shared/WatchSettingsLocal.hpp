@@ -243,7 +243,9 @@ struct WatchSettingsLocal {
      *        longer installed does nothing when held. Down alone can also be
      *        kMusicControl, the watch's own media-control screen. Up alone can
      *        be kMenu: held on the watch face it opens the app menu, and a click
-     *        no longer does.
+     *        no longer does. upDouble is an app started by two Up clicks within
+     *        HeldButtons::kDoubleTapMs on the watch face; set `up` to "menu" as
+     *        well, or the first click opens the app menu.
      */
     struct HeldButtons {
         /// Reserved value for `down`: open the media controls. Not an app ID.
@@ -256,6 +258,7 @@ struct WatchSettingsLocal {
         uint64_t downSelect = 0xA1D74A3F0CFF98D3ULL;    ///< Down + Select held: Timer.
         uint64_t upSelect   = 0;                        ///< Up + Select held: nothing.
         uint64_t up         = 0;                        ///< Up (L1) held: nothing; kMenu moves the app menu here.
+        uint64_t upDouble   = 0;                        ///< Up (L1) clicked twice in quick succession on the watch face: nothing.
 
         bool operator==(const HeldButtons &other) const
         {
@@ -263,7 +266,8 @@ struct WatchSettingsLocal {
                     back == other.back &&
                     downSelect == other.downSelect &&
                     upSelect == other.upSelect &&
-                    up == other.up);
+                    up == other.up &&
+                    upDouble == other.upDouble);
         }
 
         bool operator!=(const HeldButtons &other) const

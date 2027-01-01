@@ -297,3 +297,26 @@ TEST(HeldButtonsUp, SettingsDifferWhenUpDoes)
     b.heldButtons.up = WatchSettingsLocal::HeldButtons::kMenu;
     EXPECT_TRUE(a != b);
 }
+
+namespace {
+
+TEST(HeldButtonsDoubleTap, WithinTheWindowCounts)
+{
+    EXPECT_TRUE(isDoubleTap(1000, 1200));
+    EXPECT_TRUE(isDoubleTap(1000, 1000 + kDoubleTapMs));
+    EXPECT_FALSE(isDoubleTap(1000, 1000 + kDoubleTapMs + 1));
+}
+
+TEST(HeldButtonsDoubleTap, HoldsAcrossTheClockWrap)
+{
+    EXPECT_TRUE(isDoubleTap(0xFFFFFF00u, 0x00000040u));
+    EXPECT_FALSE(isDoubleTap(0xFFFFFC00u, 0x00000400u));
+}
+
+TEST(HeldButtonsDoubleTap, IsOffByDefault)
+{
+    const WatchSettingsLocal::HeldButtons cfg {};
+    EXPECT_EQ(cfg.upDouble, 0u);
+}
+
+} // namespace

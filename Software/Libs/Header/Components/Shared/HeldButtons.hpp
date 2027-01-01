@@ -34,6 +34,21 @@ inline constexpr uint8_t kDownSelectMask = kDown | kSelect;
 inline constexpr uint8_t kUpSelectMask   = kUp | kSelect;
 inline constexpr uint8_t kUpMask         = kUp;
 
+/// Two Up clicks this close together (press to press) are a double tap.
+inline constexpr uint32_t kDoubleTapMs = 500;
+
+/**
+ * @brief   Whether a press follows the previous one closely enough to be the
+ *          second half of a double tap.
+ * @param   prevMs: uptime of the previous press.
+ * @param   nowMs: uptime of this press.
+ * @note    Unsigned subtraction, so it holds across the 32-bit wrap.
+ */
+inline constexpr bool isDoubleTap(uint32_t prevMs, uint32_t nowMs)
+{
+    return static_cast<uint32_t>(nowMs - prevMs) <= kDoubleTapMs;
+}
+
 /**
  * @brief   The app bound to exactly this set of held buttons.
  * @param   mask: the buttons down now, as a mask of the bits above.

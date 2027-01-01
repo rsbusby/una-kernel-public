@@ -37,7 +37,8 @@
  *     "back":"A19C2A7E4F8B6D31",
  *     "downSelect":"A1D74A3F0CFF98D3",
  *     "upSelect":"",
- *     "up":""
+ *     "up":"",
+ *     "upDouble":""
  *   },
  *   "hiddenApps":["A12E9F4C8B7D3A65","A1F3C92B7E4D8A10"],
  *   "sleep":{
@@ -208,6 +209,7 @@ bool LocalManager::parse(const char*         buff,
         { "heldButtons.downSelect", &settings.heldButtons.downSelect, false, false },
         { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   false, false },
         { "heldButtons.up",         &settings.heldButtons.up,         false, true  },
+        { "heldButtons.upDouble",   &settings.heldButtons.upDouble,   false, false },
     };
     for (const auto &k : heldKeys) {
         std::string_view text;
@@ -341,6 +343,8 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         w.add("upSelect", digits);
         HeldButtons::formatBinding(settings.heldButtons.up, digits);
         w.add("up", digits);
+        HeldButtons::formatId(settings.heldButtons.upDouble, digits);
+        w.add("upDouble", digits);
     }
 
     {

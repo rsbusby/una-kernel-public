@@ -2662,6 +2662,19 @@ void Backend::heldButtonsTimCallback(void *arg)
         return;
     }
 
+    if (armed == HeldButtons::kDownMask) {
+        // Down alone: the GUI knows whether the app in front wants the hold for
+        // itself, so it makes the call.
+        App::Application *app = App::Manager::GetInstance().findByAppID(appId);
+        if (!app) {
+            LOG_WARNING("Held buttons: app 0x%016llX is not installed\n",
+                    static_cast<unsigned long long>(appId));
+            return;
+        }
+        sendEventToGui(B2GEvent::HeldDownAppRequest{ app->getGuiPID() });
+        return;
+    }
+
     startAppById(appId, "Held buttons");
 }
 

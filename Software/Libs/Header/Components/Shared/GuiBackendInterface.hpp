@@ -495,6 +495,13 @@ struct MediaControlRequest {};
 // Request to open the app menu (a long Up press on the watch face, when bound).
 struct TopMenuRequest {};
 
+// Request to start the app bound to a held Down. The GUI knows which app is up
+// and whether it has claimed the hold, so it decides; it starts the app with a
+// UserAppStart when it goes ahead.
+struct HeldDownAppRequest {
+    uint32_t pid;   ///< GUI PID of the app to start.
+};
+
 struct FindPhoneConfirmation {};
 
 struct Settings {
@@ -707,6 +714,7 @@ using Data = std::variant<
         MediaNowPlaying,
         MediaControlRequest,
         TopMenuRequest,
+        HeldDownAppRequest,
 
         FindPhoneConfirmation,
 

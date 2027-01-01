@@ -1671,6 +1671,25 @@ void Model::onDataEvent(const B2GEvent::MediaControlRequest &evt)
     application().gotoMediaControlScreenNoTransition();
 }
 
+void Model::onDataEvent(const B2GEvent::HeldDownAppRequest &evt)
+{
+    // Down held, bound to an app. Like the media hold above it stands down when
+    // the screen up is scrolling with the button, and when the foreground app
+    // turned off music control: that app has said Down held is its own to use
+    // (TimerPlus, holding Down to step a number on), so it is not a gesture for
+    // the kernel there.
+    if (mL2HoldClaimed) {
+        return;
+    }
+    auto app = getActiveApp();
+    if (app && !app->caps.enMusicControl) {
+        return;
+    }
+
+    // Attempt 0, as a start the backend raises itself.
+    mBackend.sendEventToBackend(G2BEvent::UserAppStart{ evt.pid, 0 });
+}
+
 void Model::onDataEvent(const B2GEvent::TopMenuRequest &evt)
 {
     (void) evt;

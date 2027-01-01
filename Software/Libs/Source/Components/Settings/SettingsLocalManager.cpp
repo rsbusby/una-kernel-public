@@ -36,7 +36,7 @@
  *     "down":"music",
  *     "back":"A19C2A7E4F8B6D31",
  *     "downSelect":"A1D74A3F0CFF98D3",
- *     "upSelect":"",
+ *     "upSelect":"music",
  *     "up":"",
  *     "upDouble":""
  *   },
@@ -207,7 +207,7 @@ bool LocalManager::parse(const char*         buff,
         { "heldButtons.down",       &settings.heldButtons.down,       true,  false },
         { "heldButtons.back",       &settings.heldButtons.back,       false, false },
         { "heldButtons.downSelect", &settings.heldButtons.downSelect, false, false },
-        { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   false, false },
+        { "heldButtons.upSelect",   &settings.heldButtons.upSelect,   true,  false },
         { "heldButtons.up",         &settings.heldButtons.up,         false, true  },
         { "heldButtons.upDouble",   &settings.heldButtons.upDouble,   false, false },
     };
@@ -339,7 +339,7 @@ size_t LocalManager::create(const WatchSettingsLocal& settings,
         w.add("back", digits);
         HeldButtons::formatId(settings.heldButtons.downSelect, digits);
         w.add("downSelect", digits);
-        HeldButtons::formatId(settings.heldButtons.upSelect, digits);
+        HeldButtons::formatBinding(settings.heldButtons.upSelect, digits);
         w.add("upSelect", digits);
         HeldButtons::formatBinding(settings.heldButtons.up, digits);
         w.add("up", digits);

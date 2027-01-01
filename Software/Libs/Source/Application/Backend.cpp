@@ -2565,6 +2565,10 @@ void Backend::onPress(Interface::IButtons::Id id)
     if (bound == WatchSettingsLocal::HeldButtons::kMusicControl) {
         if (mask == HeldButtons::kDownMask) {
             mMusicHoldTimer.start(skMusicHoldMs);
+        } else if (mask == HeldButtons::kUpSelectMask) {
+            // Up+Select is a chord, so it runs on the held-buttons timer.
+            mHeldMask.store(mask);
+            mHeldButtonsTimer.start(skHeldButtonsMs);
         }
     } else if (bound == WatchSettingsLocal::HeldButtons::kMenu) {
         // Held Up opens the app menu, from the watch face only: elsewhere Up
@@ -2658,7 +2662,13 @@ void Backend::heldButtonsTimCallback(void *arg)
         }
         return;
     }
-    if (appId == 0 || appId == WatchSettingsLocal::HeldButtons::kMusicControl) {
+    if (appId == WatchSettingsLocal::HeldButtons::kMusicControl) {
+        if (armed == HeldButtons::kUpSelectMask) {
+            sendEventToGui(B2GEvent::MediaControlRequest{});
+        }
+        return;
+    }
+    if (appId == 0) {
         return;
     }
 

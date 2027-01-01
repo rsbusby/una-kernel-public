@@ -248,7 +248,7 @@ struct WatchSettingsLocal {
      *        well, or the first click opens the app menu.
      */
     struct HeldButtons {
-        /// Reserved value for `down`: open the media controls. Not an app ID.
+        /// Reserved value for `down` and `upSelect`: open the media controls. Not an app ID.
         static constexpr uint64_t kMusicControl = 1;
         /// Reserved value for `up`: open the app menu on the watch face. Not an app ID.
         static constexpr uint64_t kMenu = 2;
@@ -256,7 +256,7 @@ struct WatchSettingsLocal {
         uint64_t down       = kMusicControl;            ///< Down (L2) held: media controls.
         uint64_t back       = 0xA19C2A7E4F8B6D31ULL;    ///< Back (R2) held: Alarm.
         uint64_t downSelect = 0xA1D74A3F0CFF98D3ULL;    ///< Down + Select held: Timer.
-        uint64_t upSelect   = 0;                        ///< Up + Select held: nothing.
+        uint64_t upSelect   = 0;                        ///< Up + Select held: nothing; kMusicControl opens the media controls.
         uint64_t up         = 0;                        ///< Up (L1) held: nothing; kMenu moves the app menu here.
         uint64_t upDouble   = 0;                        ///< Up (L1) clicked twice in quick succession on the watch face: nothing.
 

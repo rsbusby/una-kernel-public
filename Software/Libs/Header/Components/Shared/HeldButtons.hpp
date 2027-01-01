@@ -115,8 +115,8 @@ inline constexpr std::string_view kMenuText = "menu";
 /**
  * @brief   Read what a settings-file entry binds a gesture to.
  * @param   text: an app ID as parseId() reads it, or "music".
- * @param   allowMusic: whether "music" is accepted; only the Down gesture
- *          has media controls to open.
+ * @param   allowMusic: whether "music" is accepted; only the Down and Up+Select gestures
+ *          have media controls to open.
  * @param   out: the binding; untouched when the text is not one.
  * @retval  true if the text was a valid binding.
  */

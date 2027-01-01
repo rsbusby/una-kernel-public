@@ -1355,6 +1355,11 @@ void Manager::onNewActivity(App::Application *app)
 }
 
 
+void Manager::swallowUntilRelease(Interface::IButtons::Id id)
+{
+    mSwallowed.fetch_or(static_cast<uint8_t>(1u << static_cast<uint8_t>(id)));
+}
+
 void Manager::onPress(Interface::IButtons::Id id)
 {
     uint32_t timestamp = OS::GetTimeMs();
@@ -1367,6 +1372,11 @@ void Manager::onPress(Interface::IButtons::Id id)
 
 void Manager::onRelease(Interface::IButtons::Id id)
 {
+    // The last event of a press: what was held back ends with it.
+    const uint8_t bit = static_cast<uint8_t>(1u << static_cast<uint8_t>(id));
+    if (mSwallowed.fetch_and(static_cast<uint8_t>(~bit)) & bit) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,
@@ -1377,6 +1387,9 @@ void Manager::onRelease(Interface::IButtons::Id id)
 
 void Manager::onClick(Interface::IButtons::Id id)
 {
+    if (swallowed(id)) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,
@@ -1387,6 +1400,9 @@ void Manager::onClick(Interface::IButtons::Id id)
 
 void Manager::onLongPress(Interface::IButtons::Id id)
 {
+    if (swallowed(id)) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,
@@ -1397,6 +1413,9 @@ void Manager::onLongPress(Interface::IButtons::Id id)
 
 void Manager::onHold_1s(Interface::IButtons::Id id)
 {
+    if (swallowed(id)) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,
@@ -1407,6 +1426,9 @@ void Manager::onHold_1s(Interface::IButtons::Id id)
 
 void Manager::onHold_5s(Interface::IButtons::Id id)
 {
+    if (swallowed(id)) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,
@@ -1417,6 +1439,9 @@ void Manager::onHold_5s(Interface::IButtons::Id id)
 
 void Manager::onHold_10s(Interface::IButtons::Id id)
 {
+    if (swallowed(id)) {
+        return;
+    }
     uint32_t timestamp = OS::GetTimeMs();
     for (auto &app : mApps) {
         app.dispatchButton(timestamp,

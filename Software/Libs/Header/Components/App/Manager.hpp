@@ -10,6 +10,7 @@
 #ifndef __APP_MANAGER_HPP
 #define __APP_MANAGER_HPP
 
+#include <atomic>
 #include <cstdint>
 #include <cstddef>
 #include <memory>
@@ -325,6 +326,27 @@ private:
     virtual void onHold_5s(Interface::IButtons::Id id) override;
     virtual void onHold_10s(Interface::IButtons::Id id) override;
 
+public:
+    /**
+     * @brief   Keep the rest of the current press of a button from the apps.
+     * @param   id: the button, which must be down now.
+     * @note    For a press the kernel has acted on itself by starting an app:
+     *          the app comes up while the button is still down and would
+     *          otherwise be handed that press's click and release, with no
+     *          press before them. Lasts until the button is released.
+     */
+    void swallowUntilRelease(Interface::IButtons::Id id);
+
+private:
+    /// Buttons (bit per IButtons::Id) whose events are being held back.
+    /// Single byte: this core has no 64-bit atomics, and it is shared between
+    /// the button and backend threads.
+    std::atomic<uint8_t> mSwallowed {0};
+
+    bool swallowed(Interface::IButtons::Id id) const
+    {
+        return (mSwallowed.load() & (1u << static_cast<uint8_t>(id))) != 0;
+    }
 };
 
 } // namespace App2

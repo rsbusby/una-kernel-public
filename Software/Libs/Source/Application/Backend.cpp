@@ -2546,6 +2546,9 @@ void Backend::onPress(Interface::IButtons::Id id)
         if (mUpTapValid && HeldButtons::isDoubleTap(mUpTapMs, now)) {
             mUpTapValid = false;
             doubleTapped = true;
+            // The app comes up with the button still down: keep it from being
+            // handed this press's click and release.
+            App::Manager::GetInstance().swallowUntilRelease(id);
             startAppById(settings.heldButtons.upDouble, "Double tap");
         } else {
             mUpTapValid = true;
